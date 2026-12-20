@@ -1,7 +1,7 @@
 
 'use strict';
 
-const CACHE = 'secret-calculator-shell-v4';
+const CACHE = 'secret-calculator-shell-v5';
 const CACHE_PREFIX = 'secret-calculator-shell-';
 
 const FILES = [
@@ -40,51 +40,32 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (
-    request.method !== 'GET' ||
-    url.origin !== self.location.origin
-  ) return;
-
-  const isAppFile =
-    url.pathname.endsWith('/app.js') ||
-    url.pathname.endsWith('/index.html') ||
-    url.pathname.endsWith('/style.css');
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-
-    if (isAppFile) {
-      try {
-        const response = await fetch(request, {
-          cache: 'no-store'
-        });
-
-        if (response.ok) {
-          await cache.put(request, response.clone());
-        }
-
-        return response;
-      } catch (error) {
-        return (await cache.match(request)) || Response.error();
-      }
-    }
-
     const cached = await cache.match(request);
-    if (cached) return cached;
+
+    // Open immediately from the local shell; refresh the cache in the background.
+    if (cached) {
+      event.waitUntil(
+        fetch(request, { cache: 'no-store' })
+          .then(response => {
+            if (response && response.ok) return cache.put(request, response);
+          })
+          .catch(() => {})
+      );
+      return cached;
+    }
 
     try {
       const response = await fetch(request);
-
-      if (response.ok) {
-        await cache.put(request, response.clone());
-      }
-
+      if (response && response.ok) await cache.put(request, response.clone());
       return response;
     } catch (error) {
       if (request.mode === 'navigate') {
         return (await cache.match('./index.html')) || Response.error();
       }
-
       return Response.error();
     }
   })());
