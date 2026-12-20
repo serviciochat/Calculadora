@@ -30,7 +30,7 @@ const strings = {
     createPin: 'Crear clave secreta',
     pinHelp: 'Crea una clave numérica larga de 8 a 10 dígitos. La necesitarás para abrir la bóveda.',
     cancel: 'Cancelar', save: 'Guardar', unlock: 'Abrir caja fuerte',
-    enterPin: 'Introduce tu clave secreta.', open: 'Abrir', download: 'Descargar', externalOpen: 'Abrir con lector PDF',
+    enterPin: 'Introduce tu clave secreta.', open: 'Abrir', download: 'Descargar', externalOpen: 'Abrir con lector PDF', pdfPreviewHint: 'Este PDF está protegido en la bóveda. Usa “Abrir con lector PDF” para verlo o “Descargar” para guardar una copia.',
     wrong: 'Clave incorrecta.', mismatch: 'Usa entre 8 y 10 dígitos y repite exactamente la misma clave.',
     saved: 'Clave creada. Ya puedes abrir la bóveda con tu nueva clave seguida de =.',
     badFile: 'No se pudo guardar este archivo:', delete: 'Eliminar',
@@ -48,7 +48,7 @@ const strings = {
     createPin: 'Create secret PIN',
     pinHelp: 'Create a long numeric PIN of 8 to 10 digits. You will need it to open the vault.',
     cancel: 'Cancel', save: 'Save', unlock: 'Unlock vault',
-    enterPin: 'Enter your secret PIN.', open: 'Open', download: 'Download', externalOpen: 'Open in PDF reader',
+    enterPin: 'Enter your secret PIN.', open: 'Open', download: 'Download', externalOpen: 'Open in PDF reader', pdfPreviewHint: 'This PDF is protected in the vault. Use “Open in PDF reader” to view it or “Download” to save a copy.',
     wrong: 'Incorrect PIN.', mismatch: 'Use 8 to 10 digits and enter the same PIN twice.',
     saved: 'PIN created. You can now open the vault with your new PIN followed by =.',
     badFile: 'Could not save this file:', delete: 'Delete',
@@ -881,10 +881,10 @@ async function openItem(record, meta) {
       video.controls = true;
       $('previewBody').append(video);
     } else if (isPdf) {
-      const frame = document.createElement('iframe');
-      frame.title = meta.name || 'PDF';
-      frame.src = previewUrl;
-      $('previewBody').append(frame);
+      const note = document.createElement('p');
+      note.className = 'pdf-preview-note';
+      note.textContent = t('pdfPreviewHint');
+      $('previewBody').append(note);
     } else {
       $('previewBody').textContent = t('previewUnavailable');
     }
