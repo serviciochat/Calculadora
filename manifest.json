@@ -1,9 +1,9 @@
 {
-  "id": "./",
+  "id": "./?app=calculator-v2",
   "name": "Calculadora",
   "short_name": "Calculadora",
   "description": "Calculadora",
-  "start_url": "./",
+  "start_url": "./?app=calculator-v2",
   "scope": "./",
   "display": "standalone",
   "background_color": "#17191d",
