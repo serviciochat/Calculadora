@@ -42,21 +42,21 @@ self.addEventListener('fetch', event => {
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  // Start refreshing cached files while the cached response is returned immediately.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    if (await cache.match(request)) {
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response && response.ok) await cache.put(request, response);
+      } catch (_) {}
+    }
+  })());
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(request);
-
-    // Open immediately from the local shell; refresh the cache in the background.
-    if (cached) {
-      event.waitUntil(
-        fetch(request, { cache: 'no-store' })
-          .then(response => {
-            if (response && response.ok) return cache.put(request, response);
-          })
-          .catch(() => {})
-      );
-      return cached;
-    }
+    if (cached) return cached;
 
     try {
       const response = await fetch(request);
