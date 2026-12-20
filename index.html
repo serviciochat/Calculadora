@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17191d">
+  <meta name="description" content="Calculator">
+  <title>Calculator</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="app">
+    <section id="calculator" class="calculator" aria-label="Calculator">
+      <div id="display" class="display" aria-live="polite">0</div>
+      <div class="keys">
+        <button class="key function" data-action="clear">AC</button>
+        <button class="key function" data-action="sign">±</button>
+        <button class="key function" data-action="percent">%</button>
+        <button class="key operator" data-op="/">÷</button>
+        <button class="key" data-num="7">7</button><button class="key" data-num="8">8</button><button class="key" data-num="9">9</button><button class="key operator" data-op="*">×</button>
+        <button class="key" data-num="4">4</button><button class="key" data-num="5">5</button><button class="key" data-num="6">6</button><button class="key operator" data-op="-">−</button>
+        <button class="key" data-num="1">1</button><button class="key" data-num="2">2</button><button class="key" data-num="3">3</button><button class="key operator" data-op="+">+</button>
+        <button class="key zero" data-num="0">0</button><button class="key" data-action="decimal">.</button><button class="key equals" data-action="equals">=</button>
+      </div>
+    </section>
+
+    <section id="vault" class="vault hidden">
+      <div class="vault-head">
+        <button id="backBtn" class="text-btn">← <span data-i18n="calculator">Calculadora</span></button>
+        <div class="vault-brand"><span class="brand">CALCULATOR</span><span class="vault-title" data-i18n="privateVault">Archivos privados</span></div>
+        <div class="vault-tools">
+          <select id="language" aria-label="Language"><option value="en">EN</option><option value="es" selected>ES</option></select>
+          <button id="lockBtn" class="text-btn" data-i18n="lock">LISTO</button>
+        </div>
+      </div>
+      <div class="vault-actions">
+        <label class="add-btn">
+          <input id="fileInput" type="file" multiple accept="image/*,.heic,.heif,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+          <span>＋</span> <span data-i18n="addFiles">Add files</span>
+        </label>
+        <div class="vault-secondary-actions">
+          <span id="storageNote" class="storage-note" data-i18n="localOnly">Guardado solo en este dispositivo</span>
+          <button id="installBtn" class="install-btn" type="button" data-i18n="install">Instalar app</button>
+        </div>
+      </div>
+      <div id="fileList" class="file-list"></div>
+      <p id="emptyState" class="empty" data-i18n="empty">Your vault is empty. Add private files.</p>
+      <p class="security-note" data-i18n="securityNote">Files are encrypted on this device. Keep your password safe.</p>
+    </section>
+  </main>
+
+  <dialog id="setupDialog">
+    <form method="dialog" id="setupForm">
+      <h2 data-i18n="createPin">Create secret PIN</h2>
+      <p data-i18n="pinHelp">Choose 8–10 digits. You will enter it on the calculator followed by =.</p>
+      <input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{8,10}" minlength="8" maxlength="10" autocomplete="new-password" placeholder="8–10 digits" required>
+      <input id="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{8,10}" minlength="8" maxlength="10" autocomplete="new-password" placeholder="Confirm PIN" required>
+      <p id="setupError" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelSetup" data-i18n="cancel">Cancel</button><button type="submit" class="primary" data-i18n="save">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="unlockDialog">
+    <form method="dialog" id="unlockForm">
+      <h2 data-i18n="unlock">Unlock vault</h2>
+      <p data-i18n="enterPin">Enter your calculator PIN.</p>
+      <input id="unlockPin" type="password" inputmode="numeric" pattern="[0-9]{8,10}" minlength="8" maxlength="10" autocomplete="current-password" required>
+      <p id="unlockError" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelUnlock" data-i18n="cancel">Cancel</button><button type="submit" class="primary" data-i18n="open">Open</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="previewDialog" class="preview-dialog">
+    <div class="preview-head"><strong id="previewName"></strong><button id="closePreview" class="text-btn">✕</button></div>
+    <div id="previewBody" class="preview-body"></div>
+    <div class="dialog-actions"><button id="downloadFile" class="primary" data-i18n="download">Download</button></div>
+  </dialog>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
