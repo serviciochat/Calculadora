@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Calculadora privada",
+  "name": "Calculadora",
   "short_name": "Calculadora",
-  "description": "Calculadora con bóveda privada cifrada y funcionamiento sin conexión.",
+  "description": "Calculadora",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
