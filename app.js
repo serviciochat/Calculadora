@@ -17,6 +17,9 @@ let secretDigits = '';
 let cryptoKey = null;
 let currentPreview = null;
 let previewUrl = null;
+let thumbnailObserver = null;
+let thumbnailUrls = [];
+let thumbnailRenderToken = 0;
 
 const strings = {
   es: {
@@ -662,6 +665,12 @@ $('fileInput').addEventListener('change', async e => {
 
 async function renderFiles() {
   if (!$('fileList') || !cryptoKey) return;
+  if (thumbnailObserver) thumbnailObserver.disconnect();
+  thumbnailObserver = null;
+  thumbnailRenderToken++;
+  const renderToken = thumbnailRenderToken;
+  thumbnailUrls.forEach(url => URL.revokeObjectURL(url));
+  thumbnailUrls = [];
   const items = await getItems();
   const folders = items.filter(x => x.meta.kind === 'folder');
   const files = items.filter(x => x.meta.kind !== 'folder');
@@ -723,7 +732,8 @@ async function renderFiles() {
     card.className = 'file-card';
     const thumb = document.createElement('div');
     thumb.className = 'file-thumb';
-    thumb.textContent = meta.type.startsWith('image/') ? '▧' : meta.type.startsWith('video/') ? '▶' : meta.type === 'application/pdf' ? 'PDF' : '▤';
+    const imageFile = meta.type.startsWith('image/') || /\\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(meta.name || '');
+    thumb.textContent = imageFile ? 'Cargando…' : meta.type.startsWith('video/') ? '▶' : (meta.type === 'application/pdf' || /\\.pdf$/i.test(meta.name || '')) ? 'PDF' : '▤';
     const info = document.createElement('div');
     info.className = 'file-meta';
     const name = document.createElement('div');
@@ -773,6 +783,48 @@ async function renderFiles() {
     info.append(name,size,actions);
     card.append(thumb,info);
     $('fileList').append(card);
+
+    if (imageFile && record.iv && record.data) {
+      const loadThumbnail = async () => {
+        try {
+          const plain = await decryptBytes(record.iv, record.data);
+          if (renderToken !== thumbnailRenderToken || !thumb.isConnected) return;
+          const blob = new Blob([plain], {type:meta.type || 'application/octet-stream'});
+          const url = URL.createObjectURL(blob);
+          thumbnailUrls.push(url);
+          const image = document.createElement('img');
+          image.alt = meta.name || 'Photo';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.src = url;
+          image.onerror = () => {
+            image.remove();
+            thumb.textContent = 'Foto';
+          };
+          thumb.textContent = '';
+          thumb.append(image);
+        } catch (error) {
+          if (renderToken === thumbnailRenderToken && thumb.isConnected) thumb.textContent = 'Foto';
+        }
+      };
+
+      if ('IntersectionObserver' in window) {
+        if (!thumbnailObserver) {
+          thumbnailObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+              if (!entry.isIntersecting) return;
+              const loader = entry.target.__loadVaultThumbnail;
+              thumbnailObserver.unobserve(entry.target);
+              if (loader) loader();
+            });
+          }, {rootMargin:'180px'});
+        }
+        thumb.__loadVaultThumbnail = loadThumbnail;
+        thumbnailObserver.observe(thumb);
+      } else {
+        loadThumbnail();
+      }
+    }
   }
 }
 async function saveMetadata(record, meta) {
