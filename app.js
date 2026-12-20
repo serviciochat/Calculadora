@@ -842,6 +842,15 @@ async function openItem(record, meta) {
   }
 }
 
+$('openExternalPdf').addEventListener('click', () => {
+  if (!previewUrl || !currentPreview || currentPreview.meta.type !== 'application/pdf') return;
+  const link = document.createElement('a');
+  link.href = previewUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.click();
+});
+
 $('closePreview').addEventListener('click', () => {
   $('previewDialog').close();
 
