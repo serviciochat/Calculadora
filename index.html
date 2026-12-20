@@ -12,7 +12,7 @@
 </head>
 <body>
 <main class="app">
-<section id="authGate" class="auth-gate">
+<section id="authGate" class="auth-gate hidden">
 <div class="auth-card">
 <div class="brand">CALCULATOR</div>
 <h1>Acceso privado</h1>
@@ -25,9 +25,8 @@
 <p id="authError" class="error" role="alert"></p>
 </div>
 </section>
-<div id="accountBar" class="account-bar hidden"><span>Sesión protegida</span><button id="logoutBtn" class="text-btn" type="button">Salir</button></div>
 
-<section id="calculator" class="calculator hidden" aria-label="Calculator">
+<section id="calculator" class="calculator" aria-label="Calculator">
 <div class="display" aria-live="polite"><div id="expressionDisplay" class="expression"></div><div id="display">0</div></div>
 <div class="keys">
 <button class="key function" data-action="clear">AC</button>
