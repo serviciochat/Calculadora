@@ -13,7 +13,7 @@
 <body>
 <main class="app">
 <section id="calculator" class="calculator" aria-label="Calculator">
-<div id="display" class="display" aria-live="polite">0</div>
+<div class="display" aria-live="polite"><div id="expressionDisplay" class="expression"></div><div id="display">0</div></div>
 <div class="keys">
 <button class="key function" data-action="clear">AC</button>
 <button class="key function" data-action="sign">±</button>
@@ -45,6 +45,12 @@
 <button id="installBtn" class="install-btn" type="button" data-i18n="install">Instalar app</button>
 </div>
 </div>
+<div class="folder-toolbar">
+  <button id="createFolderBtn" class="install-btn" type="button">＋ <span data-i18n="newFolder">Nueva carpeta</span></button>
+  <button id="upFolderBtn" class="install-btn hidden" type="button">← <span data-i18n="backFolder">Atrás</span></button>
+  <span id="currentFolderName" class="storage-note"></span>
+</div>
+<div id="folderList" class="folder-list"></div>
 <div id="fileList" class="file-list"></div>
 <p id="emptyState" class="empty" data-i18n="empty">Your vault is empty. Add private files.</p>
 <p class="security-note" data-i18n="securityNote">Files are encrypted on this device. Keep your password safe.</p>
