@@ -59,3 +59,15 @@ dialog input{width:100%;padding:13px;margin:8px 0;background:#15181d;border:1px 
 .preview-body iframe{width:100%;height:100%;border:0;background:white}
 @media(max-width:380px){.vault-head{gap:4px}.text-btn{font-size:11px}.vault-title{font-size:11px}#language{padding:5px 6px}.install-btn{font-size:10px}}
 @media(min-width:600px){.calculator{max-width:410px;width:100%;margin:auto}.vault{width:100%}}
+
+/* Folder navigation */
+.folder-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.folder-toolbar .storage-note{margin-left:auto}
+.folder-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.folder-card{display:flex;align-items:center;gap:8px;min-width:0;background:#292d34;border:1px solid var(--line);border-radius:10px;padding:12px}
+.folder-open{flex:1;min-width:0;border:0;background:transparent;color:#f5f6f7;text-align:left;padding:0;overflow-wrap:anywhere}
+.folder-actions{display:flex;gap:4px}
+.folder-actions button{border:0;border-radius:7px;background:#3a4049;color:#fff;padding:6px;font-size:11px}
+.expression{min-height:25px;width:100%;text-align:right;color:var(--muted);font-size:clamp(16px,4.4vw,22px);font-weight:400;overflow-wrap:anywhere}
+.display{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end}
+#display{width:100%;text-align:right}
