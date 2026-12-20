@@ -1,7 +1,7 @@
 
 'use strict';
 
-const CACHE = 'secret-calculator-shell-v5';
+const CACHE = 'secret-calculator-shell-v6';
 const CACHE_PREFIX = 'secret-calculator-shell-';
 
 const FILES = [
