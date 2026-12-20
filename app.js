@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 let DB_NAME = 'secret-calculator-v1';
 const OWNER_UID = 'IgqPbrxKW0amNE0ufFFoJcDg90g2';
 let activeUser = null;
+let authResolved = false;
 let isOwnerAccount = false;
 const firebaseConfig = {
   apiKey: 'AIzaSyDAUNxrDeWI5Vf_0fp9E-paQ-6VK1J0fHY',
@@ -148,6 +149,7 @@ function calculate() {
 }
 
 async function handleEquals() {
+  if (!authResolved) { secretDigits = ''; return; }
   if (operator !== null) {
     calculate();
     return;
@@ -976,21 +978,21 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 
 function showSignedOut() {
+  authResolved = true;
   activeUser = null;
   isOwnerAccount = false;
   cryptoKey = null;
   $('calculator').classList.add('hidden');
   $('vault').classList.add('hidden');
-  $('accountBar').classList.add('hidden');
   $('authGate').classList.remove('hidden');
   $('authError').textContent = '';
 }
 function showSignedIn(user) {
+  authResolved = true;
   activeUser = user;
   isOwnerAccount = user.uid === OWNER_UID;
   DB_NAME = isOwnerAccount ? 'secret-calculator-v1' : 'secret-calculator-v1-' + user.uid;
   $('authGate').classList.add('hidden');
-  $('accountBar').classList.remove('hidden');
   $('calculator').classList.remove('hidden');
   $('vault').classList.add('hidden');
   current = '0'; previous = null; operator = null; replace = true;
@@ -1012,10 +1014,6 @@ $('loginForm').addEventListener('submit', async event => {
     };
     $('authError').textContent = messages[error.code] || 'No se pudo iniciar sesión. Revisa los datos e inténtalo de nuevo.';
   }
-});
-$('logoutBtn').addEventListener('click', async () => {
-  lockVault();
-  await auth.signOut();
 });
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
   .then(() => auth.onAuthStateChanged(user => user ? showSignedIn(user) : showSignedOut()))
