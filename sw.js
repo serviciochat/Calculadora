@@ -1,3 +1,4 @@
+
 'use strict';
 
 const CACHE = 'secret-calculator-shell-v4';
@@ -26,7 +27,9 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(
         keys
-          .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+          .filter(key =>
+            key.startsWith(CACHE_PREFIX) && key !== CACHE
+          )
           .map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -37,9 +40,10 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (request.method !== 'GET' || url.origin !== self.location.origin) {
-    return;
-  }
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin
+  ) return;
 
   const isAppFile =
     url.pathname.endsWith('/app.js') ||
@@ -51,16 +55,17 @@ self.addEventListener('fetch', event => {
 
     if (isAppFile) {
       try {
-        const response = await fetch(request, { cache: 'no-store' });
+        const response = await fetch(request, {
+          cache: 'no-store'
+        });
 
         if (response.ok) {
           await cache.put(request, response.clone());
-          return response;
         }
+
+        return response;
       } catch (error) {
-        const saved = await cache.match(request);
-        if (saved) return saved;
-        return Response.error();
+        return (await cache.match(request)) || Response.error();
       }
     }
 
