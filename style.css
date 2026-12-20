@@ -76,3 +76,12 @@ dialog input{width:100%;padding:13px;margin:8px 0;background:#15181d;border:1px 
 .expression{min-height:25px;width:100%;text-align:right;color:var(--muted);font-size:clamp(16px,4.4vw,22px);font-weight:400;overflow-wrap:anywhere}
 .display{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end}
 #display{width:100%;text-align:right}
+
+/* Firebase account access */
+.auth-gate{width:100%;min-height:70dvh;display:flex;align-items:center;justify-content:center}
+.auth-card{width:100%;max-width:390px;padding:26px 22px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.auth-card h1{font-size:22px;margin:14px 0 8px}
+.auth-card p{font-size:13px;color:var(--muted);line-height:1.5}
+.auth-card input{display:block;width:100%;padding:13px;margin:12px 0;background:#15181d;border:1px solid #454b55;border-radius:9px;color:#fff}
+.auth-submit{width:100%;justify-content:center;margin-top:8px}
+.account-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
