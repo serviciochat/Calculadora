@@ -810,14 +810,15 @@ async function renderFiles() {
 
       if ('IntersectionObserver' in window) {
         if (!thumbnailObserver) {
-          thumbnailObserver = new IntersectionObserver(entries => {
+          const observer = new IntersectionObserver(entries => {
             entries.forEach(entry => {
               if (!entry.isIntersecting) return;
               const loader = entry.target.__loadVaultThumbnail;
-              thumbnailObserver.unobserve(entry.target);
+              observer.unobserve(entry.target);
               if (loader) loader();
             });
           }, {rootMargin:'180px'});
+          thumbnailObserver = observer;
         }
         thumb.__loadVaultThumbnail = loadThumbnail;
         thumbnailObserver.observe(thumb);
