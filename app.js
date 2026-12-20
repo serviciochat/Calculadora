@@ -82,6 +82,7 @@ function enterNumber(n) {
   if (replace) {
     current = n;
     replace = false;
+    if (operator === null) expressionText = '';
   } else if (current.replace('-', '').length < 14) {
     current = current === '0' ? n : current + n;
   }
