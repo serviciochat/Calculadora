@@ -7,6 +7,8 @@ const MIN_PIN = 8;
 const MAX_PIN = 10;
 let lang = 'es';
 let current = '0';
+let expressionText = '';
+let currentFolderId = null;
 let previous = null;
 let operator = null;
 let replace = true;
@@ -31,6 +33,7 @@ const strings = {
     confirmDelete: '¿Eliminar esta copia de la bóveda? El archivo original no se borrará.',
     locked: 'Bóveda bloqueada.', previewUnavailable: 'Vista previa no disponible. Usa Descargar.',
     storageError: 'No se pudo acceder al almacenamiento seguro de este navegador.',
+    newFolder: 'Nueva carpeta', backFolder: 'Atrás', allFiles: 'Todos los archivos', folderName: 'Nombre de la carpeta:', rename: 'Renombrar', move: 'Mover', rootFolder: '0. Raíz / Sin carpeta', movePrompt: 'Escribe el número de la carpeta de destino:', folderNotEmpty: 'La carpeta no está vacía. Mueve o elimina primero su contenido.', deleteFolder: '¿Eliminar esta carpeta vacía?',
     install: 'Instalar app', installHelp: 'Para instalar: abre el menú ⋮ de Chrome y elige Instalar aplicación o Añadir a pantalla de inicio. En iPhone: Compartir → Añadir a pantalla de inicio.'
   },
   en: {
@@ -48,6 +51,7 @@ const strings = {
     confirmDelete: 'Delete this copy from the vault? The original file will not be deleted.',
     locked: 'Vault locked.', previewUnavailable: 'Preview unavailable. Use Download.',
     storageError: 'Secure storage is unavailable in this browser.',
+    newFolder: 'New folder', backFolder: 'Back', allFiles: 'All files', folderName: 'Folder name:', rename: 'Rename', move: 'Move', rootFolder: '0. Root / No folder', movePrompt: 'Enter the destination folder number:', folderNotEmpty: 'This folder is not empty. Move or delete its contents first.', deleteFolder: 'Delete this empty folder?',
     install: 'Install app', installHelp: 'To install: open Chrome ⋮ menu and choose Install app or Add to Home screen. On iPhone: Share → Add to Home Screen.'
   }
 };
@@ -69,6 +73,8 @@ applyLanguage();
 
 function updateDisplay() {
   const showSequence = secretDigits.length > 0 && secretDigits.startsWith('0');
+  const expression = $('expressionDisplay');
+  if (expression) expression.textContent = expressionText;
   $('display').textContent = showSequence ? secretDigits : current;
 }
 
@@ -79,32 +85,40 @@ function enterNumber(n) {
   } else if (current.replace('-', '').length < 14) {
     current = current === '0' ? n : current + n;
   }
+  if (operator !== null) expressionText = `${formatNumber(previous)} ${operatorSymbol(operator)} ${current}`;
   updateDisplay();
 }
 
+function operatorSymbol(op) {
+  return op === '*' ? '×' : op === '/' ? '÷' : op === '-' ? '−' : '+';
+}
+function formatNumber(value) {
+  return String(Number.isFinite(Number(value)) ? Number(value) : value);
+}
 function setOperator(op) {
   secretDigits = '';
-  if (operator && !replace) calculate(false);
+  if (operator !== null && !replace) calculate(false);
   previous = Number(current);
   operator = op;
+  expressionText = `${formatNumber(previous)} ${operatorSymbol(op)}`;
   replace = true;
+  updateDisplay();
 }
 
 function calculate() {
   if (operator === null) return;
   const a = previous;
   const b = Number(current);
+  const op = operator;
   let result;
 
-  if (operator === '+') result = a + b;
-  else if (operator === '-') result = a - b;
-  else if (operator === '*') result = a * b;
-  else if (operator === '/') result = b === 0 ? NaN : a / b;
+  if (op === '+') result = a + b;
+  else if (op === '-') result = a - b;
+  else if (op === '*') result = a * b;
+  else if (op === '/') result = b === 0 ? NaN : a / b;
 
-  current = Number.isFinite(result)
-    ? String(Number(result.toPrecision(12)))
-    : 'Error';
-
+  expressionText = `${formatNumber(a)} ${operatorSymbol(op)} ${formatNumber(b)} =`;
+  current = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : 'Error';
   operator = null;
   previous = null;
   replace = true;
@@ -169,6 +183,7 @@ document.querySelector('[data-action="clear"]').addEventListener('click', () => 
   operator = null;
   replace = true;
   secretDigits = '';
+  expressionText = '';
   updateDisplay();
 });
 
@@ -190,8 +205,27 @@ document.querySelector('[data-action="sign"]').addEventListener('click', () => {
 });
 
 document.querySelector('[data-action="percent"]').addEventListener('click', () => {
-  current = String(Number(current) / 100);
   secretDigits = '';
+  const entered = Number(current);
+  if (operator !== null) {
+    const a = previous;
+    const op = operator;
+    const percentage = (op === '+' || op === '-') ? a * entered / 100 : entered / 100;
+    let result;
+    if (op === '+') result = a + percentage;
+    else if (op === '-') result = a - percentage;
+    else if (op === '*') result = a * percentage;
+    else result = percentage === 0 ? NaN : a / percentage;
+    expressionText = `${formatNumber(a)} ${operatorSymbol(op)} ${formatNumber(entered)}% =`;
+    current = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : 'Error';
+    operator = null;
+    previous = null;
+    replace = true;
+  } else {
+    expressionText = `${formatNumber(entered)}% =`;
+    current = String(Number((entered / 100).toPrecision(12)));
+    replace = true;
+  }
   updateDisplay();
 });
 
@@ -531,6 +565,7 @@ function lockVault() {
   operator = null;
   replace = true;
   secretDigits = '';
+  expressionText = '';
 
   updateDisplay();
 
@@ -559,7 +594,9 @@ $('fileInput').addEventListener('change', async e => {
         name: file.name,
         type: file.type || 'application/octet-stream',
         size: file.size,
-        created: Date.now()
+        created: Date.now(),
+        folderId: currentFolderId,
+        kind: 'file'
       };
 
       const encryptedMeta = await encryptBytes(
@@ -584,71 +621,128 @@ $('fileInput').addEventListener('change', async e => {
 
 async function renderFiles() {
   if (!$('fileList') || !cryptoKey) return;
-
   const items = await getItems();
+  const folders = items.filter(x => x.meta.kind === 'folder');
+  const files = items.filter(x => x.meta.kind !== 'folder');
+  const currentFolder = folders.find(x => x.record.id === currentFolderId);
+  if (currentFolderId && !currentFolder) currentFolderId = null;
 
+  $('folderList').innerHTML = '';
   $('fileList').innerHTML = '';
-  $('emptyState').classList.toggle('hidden', items.length > 0);
+  $('emptyState').classList.toggle('hidden', folders.some(x => (x.meta.parentId || null) === currentFolderId) || files.some(x => (x.meta.folderId || null) === currentFolderId));
+  $('upFolderBtn').classList.toggle('hidden', !currentFolderId);
+  $('currentFolderName').textContent = currentFolder ? currentFolder.meta.name : t('allFiles');
 
-  items.sort((a, b) => b.meta.created - a.meta.created);
+  const childFolders = folders.filter(x => (x.meta.parentId || null) === currentFolderId);
+  childFolders.sort((a,b) => a.meta.name.localeCompare(b.meta.name));
+  for (const {record,meta} of childFolders) {
+    const card = document.createElement('article');
+    card.className = 'folder-card';
+    const open = document.createElement('button');
+    open.className = 'folder-open';
+    open.textContent = '📁 ' + meta.name;
+    open.addEventListener('click', () => { currentFolderId = record.id; renderFiles(); });
+    const actions = document.createElement('div');
+    actions.className = 'folder-actions';
+    const rename = document.createElement('button');
+    rename.textContent = t('rename');
+    rename.addEventListener('click', async () => {
+      const name = prompt(t('folderName'), meta.name);
+      if (!name || !name.trim()) return;
+      await saveMetadata(record, {...meta, name:name.trim()});
+      renderFiles();
+    });
+    const del = document.createElement('button');
+    del.textContent = t('delete');
+    del.addEventListener('click', async () => {
+      const all = await getItems();
+      const hasChildren = all.some(x => (x.meta.parentId || null) === record.id || (x.meta.folderId || null) === record.id);
+      if (hasChildren) { alert(t('folderNotEmpty')); return; }
+      if (confirm(t('deleteFolder'))) { await dbDelete(record.id); renderFiles(); }
+    });
+    actions.append(rename,del);
+    card.append(open,actions);
+    $('folderList').append(card);
+  }
 
-  for (const { record, meta } of items) {
+  const visibleFiles = files.filter(x => (x.meta.folderId || null) === currentFolderId);
+  visibleFiles.sort((a,b) => b.meta.created - a.meta.created);
+  for (const {record,meta} of visibleFiles) {
     const card = document.createElement('article');
     card.className = 'file-card';
-
     const thumb = document.createElement('div');
     thumb.className = 'file-thumb';
-
-    thumb.textContent = meta.type.startsWith('image/')
-      ? '▧'
-      : meta.type.startsWith('video/')
-        ? '▶'
-        : meta.type === 'application/pdf'
-          ? 'PDF'
-          : '▤';
-
+    thumb.textContent = meta.type.startsWith('image/') ? '▧' : meta.type.startsWith('video/') ? '▶' : meta.type === 'application/pdf' ? 'PDF' : '▤';
     const info = document.createElement('div');
     info.className = 'file-meta';
-
     const name = document.createElement('div');
     name.className = 'file-name';
     name.textContent = meta.name;
-
     const size = document.createElement('div');
     size.className = 'file-size';
     size.textContent = formatSize(meta.size);
-
     const actions = document.createElement('div');
     actions.className = 'file-buttons';
-
     const view = document.createElement('button');
-
-    view.textContent =
-      meta.type.startsWith('image/') ||
-      meta.type.startsWith('video/') ||
-      meta.type === 'application/pdf'
-        ? t('open')
-        : t('download');
-
-    view.addEventListener('click', () => openItem(record, meta));
-
+    view.textContent = meta.type.startsWith('image/') || meta.type.startsWith('video/') || meta.type === 'application/pdf' ? t('open') : t('download');
+    view.addEventListener('click', () => openItem(record,meta));
+    const move = document.createElement('button');
+    move.textContent = t('move');
+    move.addEventListener('click', async () => {
+      const all = await getItems();
+      const dirs = all.filter(x => x.meta.kind === 'folder');
+      const paths = [];
+      const pathOf = (folder) => {
+        const names = [folder.meta.name];
+        let parent = folder.meta.parentId;
+        while (parent) {
+          const p = dirs.find(x => x.record.id === parent);
+          if (!p) break;
+          names.unshift(p.meta.name);
+          parent = p.meta.parentId;
+        }
+        return names.join('/');
+      };
+      dirs.forEach(f => paths.push({id:f.record.id,path:pathOf(f)}));
+      const menu = [t('rootFolder'), ...paths.map((p,i) => (i+1)+'. '+p.path)].join('\n');
+      const choice = prompt(t('movePrompt')+'\n'+menu, '0');
+      if (choice === null) return;
+      const index = Number(choice);
+      if (!Number.isInteger(index) || index < 0 || index > paths.length) return;
+      const nextFolder = index === 0 ? null : paths[index-1].id;
+      await saveMetadata(record,{...meta,folderId:nextFolder});
+      renderFiles();
+    });
     const del = document.createElement('button');
     del.textContent = t('delete');
-
     del.addEventListener('click', async () => {
-      if (confirm(t('confirmDelete'))) {
-        await dbDelete(record.id);
-        await renderFiles();
-      }
+      if (confirm(t('confirmDelete'))) { await dbDelete(record.id); renderFiles(); }
     });
-
-    actions.append(view, del);
-    info.append(name, size, actions);
-    card.append(thumb, info);
+    actions.append(view,move,del);
+    info.append(name,size,actions);
+    card.append(thumb,info);
     $('fileList').append(card);
   }
 }
-
+async function saveMetadata(record, meta) {
+  const encryptedMeta = await encryptBytes(new TextEncoder().encode(JSON.stringify(meta)));
+  await dbPut({id:record.id, ...(record.iv ? {iv:record.iv} : {}), ...(record.data ? {data:record.data} : {}), metaIv:encryptedMeta.iv, metaData:encryptedMeta.data});
+}
+$('createFolderBtn').addEventListener('click', async () => {
+  const name = prompt(t('folderName'));
+  if (!name || !name.trim()) return;
+  const meta = {kind:'folder',name:name.trim(),parentId:currentFolderId,created:Date.now()};
+  const encryptedMeta = await encryptBytes(new TextEncoder().encode(JSON.stringify(meta)));
+  await dbPut({id:crypto.randomUUID(),metaIv:encryptedMeta.iv,metaData:encryptedMeta.data});
+  renderFiles();
+});
+$('upFolderBtn').addEventListener('click', async () => {
+  if (!currentFolderId) return;
+  const items = await getItems();
+  const currentFolder = items.find(x => x.record.id === currentFolderId && x.meta.kind === 'folder');
+  currentFolderId = currentFolder ? (currentFolder.meta.parentId || null) : null;
+  renderFiles();
+});
 function formatSize(bytes) {
   return bytes < 1024
     ? bytes + ' B'
