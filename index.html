@@ -12,7 +12,22 @@
 </head>
 <body>
 <main class="app">
-<section id="calculator" class="calculator" aria-label="Calculator">
+<section id="authGate" class="auth-gate">
+<div class="auth-card">
+<div class="brand">CALCULATOR</div>
+<h1>Acceso privado</h1>
+<p>Inicia sesión con la cuenta autorizada por el propietario.</p>
+<form id="loginForm">
+<input id="loginEmail" type="email" autocomplete="username" placeholder="Correo electrónico" required>
+<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+<button class="primary auth-submit" type="submit">Iniciar sesión</button>
+</form>
+<p id="authError" class="error" role="alert"></p>
+</div>
+</section>
+<div id="accountBar" class="account-bar hidden"><span>Sesión protegida</span><button id="logoutBtn" class="text-btn" type="button">Salir</button></div>
+
+<section id="calculator" class="calculator hidden" aria-label="Calculator">
 <div class="display" aria-live="polite"><div id="expressionDisplay" class="expression"></div><div id="display">0</div></div>
 <div class="keys">
 <button class="key function" data-action="clear">AC</button>
@@ -96,6 +111,8 @@
 </div>
 </dialog>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="./app.js" defer></script>
 </body>
 </html>
