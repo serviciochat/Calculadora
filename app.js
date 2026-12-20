@@ -34,7 +34,7 @@ const strings = {
     confirmDelete: '¿Eliminar esta copia de la bóveda? El archivo original no se borrará.',
     locked: 'Bóveda bloqueada.', previewUnavailable: 'Vista previa no disponible. Usa Descargar.',
     storageError: 'No se pudo acceder al almacenamiento seguro de este navegador.',
-    newFolder: 'Nueva carpeta', backFolder: 'Atrás', allFiles: 'Todos los archivos', folderName: 'Nombre de la carpeta:', rename: 'Renombrar', move: 'Mover', rootFolder: '0. Raíz / Sin carpeta', movePrompt: 'Escribe el número de la carpeta de destino:', folderNotEmpty: 'La carpeta no está vacía. Mueve o elimina primero su contenido.', deleteFolder: '¿Eliminar esta carpeta vacía?',
+    folderOptions: 'Opciones de carpeta', newFolder: 'Nueva carpeta', backFolder: 'Atrás', allFiles: 'Todos los archivos', folderName: 'Nombre de la carpeta:', rename: 'Renombrar', move: 'Mover', rootFolder: '0. Raíz / Sin carpeta', movePrompt: 'Escribe el número de la carpeta de destino:', folderNotEmpty: 'La carpeta no está vacía. Mueve o elimina primero su contenido.', deleteFolder: '¿Eliminar esta carpeta vacía?',
     install: 'Instalar app', installHelp: 'Para instalar: abre el menú ⋮ de Chrome y elige Instalar aplicación o Añadir a pantalla de inicio. En iPhone: Compartir → Añadir a pantalla de inicio.'
   },
   en: {
@@ -52,7 +52,7 @@ const strings = {
     confirmDelete: 'Delete this copy from the vault? The original file will not be deleted.',
     locked: 'Vault locked.', previewUnavailable: 'Preview unavailable. Use Download.',
     storageError: 'Secure storage is unavailable in this browser.',
-    newFolder: 'New folder', backFolder: 'Back', allFiles: 'All files', folderName: 'Folder name:', rename: 'Rename', move: 'Move', rootFolder: '0. Root / No folder', movePrompt: 'Enter the destination folder number:', folderNotEmpty: 'This folder is not empty. Move or delete its contents first.', deleteFolder: 'Delete this empty folder?',
+    folderOptions: 'Folder options', newFolder: 'New folder', backFolder: 'Back', allFiles: 'All files', folderName: 'Folder name:', rename: 'Rename', move: 'Move', rootFolder: '0. Root / No folder', movePrompt: 'Enter the destination folder number:', folderNotEmpty: 'This folder is not empty. Move or delete its contents first.', deleteFolder: 'Delete this empty folder?',
     install: 'Install app', installHelp: 'To install: open Chrome ⋮ menu and choose Install app or Add to Home screen. On iPhone: Share → Add to Home Screen.'
   }
 };
@@ -683,26 +683,36 @@ async function renderFiles() {
     open.className = 'folder-open';
     open.textContent = '📁 ' + meta.name;
     open.addEventListener('click', () => { currentFolderId = record.id; renderFiles(); });
-    const actions = document.createElement('div');
-    actions.className = 'folder-actions';
+    const menu = document.createElement('details');
+    menu.className = 'folder-menu';
+    const menuToggle = document.createElement('summary');
+    menuToggle.textContent = '⋮';
+    menuToggle.setAttribute('aria-label', t('folderOptions'));
+    const menuPanel = document.createElement('div');
+    menuPanel.className = 'folder-menu-panel';
     const rename = document.createElement('button');
+    rename.type = 'button';
     rename.textContent = t('rename');
     rename.addEventListener('click', async () => {
+      menu.open = false;
       const name = prompt(t('folderName'), meta.name);
       if (!name || !name.trim()) return;
       await saveMetadata(record, {...meta, name:name.trim()});
       renderFiles();
     });
     const del = document.createElement('button');
+    del.type = 'button';
     del.textContent = t('delete');
     del.addEventListener('click', async () => {
+      menu.open = false;
       const all = await getItems();
       const hasChildren = all.some(x => (x.meta.parentId || null) === record.id || (x.meta.folderId || null) === record.id);
       if (hasChildren) { alert(t('folderNotEmpty')); return; }
       if (confirm(t('deleteFolder'))) { await dbDelete(record.id); renderFiles(); }
     });
-    actions.append(rename,del);
-    card.append(open,actions);
+    menuPanel.append(rename,del);
+    menu.append(menuToggle,menuPanel);
+    card.append(open,menu);
     $('folderList').append(card);
   }
 
