@@ -1,6 +1,22 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const DB_NAME = 'secret-calculator-v1';
+let DB_NAME = 'secret-calculator-v1';
+const OWNER_UID = 'IgqPbrxKW0amNE0ufFFoJcDg90g2';
+let activeUser = null;
+let isOwnerAccount = false;
+const firebaseConfig = {
+  apiKey: 'AIzaSyDAUNxrDeWI5Vf_0fp9E-paQ-6VK1J0fHY',
+  authDomain: 'calculator-77c5a.firebaseapp.com',
+  projectId: 'calculator-77c5a',
+  storageBucket: 'calculator-77c5a.firebasestorage.app',
+  messagingSenderId: '36395276449',
+  appId: '1:36395276449:web:4f376cfecb49e1f0a838e0'
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+function vaultSettingKey(key) { return isOwnerAccount ? key : key + '-' + activeUser.uid; }
+function getVaultSetting(key) { return localStorage.getItem(vaultSettingKey(key)); }
+function setVaultSetting(key, value) { localStorage.setItem(vaultSettingKey(key), value); }
 const STORE = 'files';
 const CACHE_PREFIX = 'secret-calculator-shell-';
 const MIN_PIN = 8;
@@ -140,9 +156,9 @@ async function handleEquals() {
   const entered = secretDigits;
   secretDigits = '';
 
-  const savedPinLength = Number(localStorage.getItem('sc-pin-length') || 0);
+  const savedPinLength = Number(getVaultSetting('sc-pin-length') || 0);
 
-  if (!localStorage.getItem('sc-salt')) {
+  if (!getVaultSetting('sc-salt')) {
     if (entered === '0000') {
       current = '0';
       replace = true;
@@ -293,10 +309,10 @@ $('setupForm').addEventListener('submit', async e => {
       new TextEncoder().encode('secret-calculator-check-v2')
     );
 
-    localStorage.setItem('sc-salt', toB64(salt));
-    localStorage.setItem('sc-check-iv', toB64(iv));
-    localStorage.setItem('sc-check', toB64(new Uint8Array(check)));
-    localStorage.setItem('sc-pin-length', String(pin.length));
+    setVaultSetting('sc-salt', toB64(salt));
+    setVaultSetting('sc-check-iv', toB64(iv));
+    setVaultSetting('sc-check', toB64(new Uint8Array(check)));
+    setVaultSetting('sc-pin-length', String(pin.length));
 
     $('setupDialog').close();
 
@@ -312,7 +328,7 @@ $('setupForm').addEventListener('submit', async e => {
 });
 
 async function unlockVaultWithPin(pin) {
-  const expectedLength = Number(localStorage.getItem('sc-pin-length') || 0);
+  const expectedLength = Number(getVaultSetting('sc-pin-length') || 0);
 
   if (
     !new RegExp(`^\\d{${MIN_PIN},${MAX_PIN}}$`).test(pin) ||
@@ -327,16 +343,16 @@ async function unlockVaultWithPin(pin) {
   }
 
   try {
-    const salt = fromB64(localStorage.getItem('sc-salt'));
+    const salt = fromB64(getVaultSetting('sc-salt'));
     const key = await deriveKey(pin, salt);
 
     const plain = await crypto.subtle.decrypt(
       {
         name: 'AES-GCM',
-        iv: fromB64(localStorage.getItem('sc-check-iv'))
+        iv: fromB64(getVaultSetting('sc-check-iv'))
       },
       key,
-      fromB64(localStorage.getItem('sc-check'))
+      fromB64(getVaultSetting('sc-check'))
     );
 
     if (
@@ -554,7 +570,7 @@ async function migrateLegacyItems() {
 }
 
 async function initializeDefaultFolders() {
-  if (localStorage.getItem('sc-folders-organized-v1') === '1') {
+  if (getVaultSetting('sc-folders-organized-v1') === '1') {
     const all = await getItems();
     const unsorted = all.find(x => x.meta.kind === 'folder' && x.meta.name === 'Sin clasificar' && !x.meta.parentId);
     unclassifiedFolderId = unsorted ? unsorted.record.id : null;
@@ -588,7 +604,7 @@ async function initializeDefaultFolders() {
     await saveMetadata(item.record,{...item.meta,kind:'file',folderId});
   }
 
-  localStorage.setItem('sc-folders-organized-v1','1');
+  setVaultSetting('sc-folders-organized-v1','1');
 }
 
 function showVault() {
@@ -957,5 +973,55 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       .catch(err => console.warn('Service worker registration failed:', err));
   });
 }
+
+
+function showSignedOut() {
+  activeUser = null;
+  isOwnerAccount = false;
+  cryptoKey = null;
+  $('calculator').classList.add('hidden');
+  $('vault').classList.add('hidden');
+  $('accountBar').classList.add('hidden');
+  $('authGate').classList.remove('hidden');
+  $('authError').textContent = '';
+}
+function showSignedIn(user) {
+  activeUser = user;
+  isOwnerAccount = user.uid === OWNER_UID;
+  DB_NAME = isOwnerAccount ? 'secret-calculator-v1' : 'secret-calculator-v1-' + user.uid;
+  $('authGate').classList.add('hidden');
+  $('accountBar').classList.remove('hidden');
+  $('calculator').classList.remove('hidden');
+  $('vault').classList.add('hidden');
+  current = '0'; previous = null; operator = null; replace = true;
+  secretDigits = ''; expressionText = '';
+  updateDisplay();
+}
+$('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  $('authError').textContent = '';
+  try {
+    await auth.signInWithEmailAndPassword($('loginEmail').value.trim(), $('loginPassword').value);
+    $('loginPassword').value = '';
+  } catch (error) {
+    const messages = {
+      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+      'auth/user-disabled': 'Esta cuenta está deshabilitada. Contacta al propietario.',
+      'auth/too-many-requests': 'Demasiados intentos. Inténtalo más tarde.',
+      'auth/network-request-failed': 'No hay conexión. Conéctate a Internet e inténtalo de nuevo.'
+    };
+    $('authError').textContent = messages[error.code] || 'No se pudo iniciar sesión. Revisa los datos e inténtalo de nuevo.';
+  }
+});
+$('logoutBtn').addEventListener('click', async () => {
+  lockVault();
+  await auth.signOut();
+});
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+  .then(() => auth.onAuthStateChanged(user => user ? showSignedIn(user) : showSignedOut()))
+  .catch(() => {
+    showSignedOut();
+    $('authError').textContent = 'No se pudo iniciar la sesión segura. Comprueba tu conexión.';
+  });
 
 updateDisplay();
