@@ -9,6 +9,7 @@ let lang = 'es';
 let current = '0';
 let expressionText = '';
 let currentFolderId = null;
+let unclassifiedFolderId = null;
 let previous = null;
 let operator = null;
 let replace = true;
@@ -346,6 +347,7 @@ async function unlockVaultWithPin(pin) {
     $('unlockPin').value = '';
 
     await migrateLegacyItems();
+    await initializeDefaultFolders();
     showVault();
 
   } catch (error) {
@@ -548,6 +550,44 @@ async function migrateLegacyItems() {
   }
 }
 
+async function initializeDefaultFolders() {
+  if (localStorage.getItem('sc-folders-organized-v1') === '1') {
+    const all = await getItems();
+    const unsorted = all.find(x => x.meta.kind === 'folder' && x.meta.name === 'Sin clasificar' && !x.meta.parentId);
+    unclassifiedFolderId = unsorted ? unsorted.record.id : null;
+    return;
+  }
+
+  const all = await getItems();
+  const rootFolders = all.filter(x => x.meta.kind === 'folder' && !x.meta.parentId);
+  const ensureFolder = async name => {
+    const found = rootFolders.find(x => x.meta.name === name);
+    if (found) return found.record.id;
+    const meta = {kind:'folder',name,parentId:null,created:Date.now()};
+    const encryptedMeta = await encryptBytes(new TextEncoder().encode(JSON.stringify(meta)));
+    const id = crypto.randomUUID();
+    await dbPut({id,metaIv:encryptedMeta.iv,metaData:encryptedMeta.data});
+    rootFolders.push({record:{id},meta});
+    return id;
+  };
+
+  const photosId = await ensureFolder('Fotos');
+  const documentsId = await ensureFolder('Documentos');
+  unclassifiedFolderId = await ensureFolder('Sin clasificar');
+
+  for (const item of all) {
+    if (item.meta.kind === 'folder' || item.meta.folderId) continue;
+    const name = (item.meta.name || '').toLowerCase();
+    const type = item.meta.type || '';
+    const isPhoto = type.startsWith('image/') || /\\.(jpg|jpeg|png|gif|webp|heic|heif|bmp|tif|tiff)$/i.test(name);
+    const isDocument = type === 'application/pdf' || /\\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv)$/i.test(name);
+    const folderId = isPhoto ? photosId : isDocument ? documentsId : unclassifiedFolderId;
+    await saveMetadata(item.record,{...item.meta,kind:'file',folderId});
+  }
+
+  localStorage.setItem('sc-folders-organized-v1','1');
+}
+
 function showVault() {
   $('calculator').classList.add('hidden');
   $('vault').classList.remove('hidden');
@@ -596,7 +636,7 @@ $('fileInput').addEventListener('change', async e => {
         type: file.type || 'application/octet-stream',
         size: file.size,
         created: Date.now(),
-        folderId: currentFolderId,
+        folderId: currentFolderId || unclassifiedFolderId,
         kind: 'file'
       };
 
