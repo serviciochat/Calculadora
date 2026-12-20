@@ -1,7 +1,7 @@
 
 'use strict';
 
-const CACHE = 'secret-calculator-shell-v8';
+const CACHE = 'secret-calculator-shell-v9';
 const CACHE_PREFIX = 'secret-calculator-shell-';
 const FIREBASE_FILES = [
   'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
