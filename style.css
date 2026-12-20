@@ -64,10 +64,15 @@ dialog input{width:100%;padding:13px;margin:8px 0;background:#15181d;border:1px 
 .folder-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
 .folder-toolbar .storage-note{margin-left:auto}
 .folder-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.folder-card{display:flex;align-items:center;gap:8px;min-width:0;background:#292d34;border:1px solid var(--line);border-radius:10px;padding:12px}
-.folder-open{flex:1;min-width:0;border:0;background:transparent;color:#f5f6f7;text-align:left;padding:0;overflow-wrap:anywhere}
-.folder-actions{display:flex;gap:4px}
-.folder-actions button{border:0;border-radius:7px;background:#3a4049;color:#fff;padding:6px;font-size:11px}
+.folder-card{position:relative;display:flex;align-items:center;gap:8px;min-width:0;background:#292d34;border:1px solid var(--line);border-radius:10px;padding:12px}
+.folder-open{flex:1;min-width:0;min-height:42px;border:0;background:transparent;color:#f5f6f7;text-align:left;padding:4px;overflow-wrap:anywhere;font-size:14px}
+.folder-menu{position:relative;flex:0 0 34px}
+.folder-menu summary{list-style:none;display:flex;align-items:center;justify-content:center;width:34px;height:38px;border:1px solid #454b55;border-radius:8px;background:#353a43;color:#fff;font-size:23px;line-height:1;cursor:pointer;user-select:none}
+.folder-menu summary::-webkit-details-marker{display:none}
+.folder-menu[open] summary{background:#454c57}
+.folder-menu-panel{position:absolute;z-index:20;right:0;top:42px;min-width:112px;padding:5px;background:#202329;border:1px solid #4a505a;border-radius:9px;box-shadow:0 6px 18px #0009;display:flex;flex-direction:column;gap:4px}
+.folder-menu-panel button{width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:6px;background:#303640;color:#fff;text-align:left;font-size:12px}
+.folder-menu-panel button:active{background:#4b5360}
 .expression{min-height:25px;width:100%;text-align:right;color:var(--muted);font-size:clamp(16px,4.4vw,22px);font-weight:400;overflow-wrap:anywhere}
 .display{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end}
 #display{width:100%;text-align:right}
