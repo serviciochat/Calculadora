@@ -27,7 +27,7 @@ const strings = {
     createPin: 'Crear clave secreta',
     pinHelp: 'Crea una clave numérica larga de 8 a 10 dígitos. La necesitarás para abrir la bóveda.',
     cancel: 'Cancelar', save: 'Guardar', unlock: 'Abrir caja fuerte',
-    enterPin: 'Introduce tu clave secreta.', open: 'Abrir', download: 'Descargar',
+    enterPin: 'Introduce tu clave secreta.', open: 'Abrir', download: 'Descargar', externalOpen: 'Abrir con lector PDF',
     wrong: 'Clave incorrecta.', mismatch: 'Usa entre 8 y 10 dígitos y repite exactamente la misma clave.',
     saved: 'Clave creada. Ya puedes abrir la bóveda con tu nueva clave seguida de =.',
     badFile: 'No se pudo guardar este archivo:', delete: 'Eliminar',
@@ -45,7 +45,7 @@ const strings = {
     createPin: 'Create secret PIN',
     pinHelp: 'Create a long numeric PIN of 8 to 10 digits. You will need it to open the vault.',
     cancel: 'Cancel', save: 'Save', unlock: 'Unlock vault',
-    enterPin: 'Enter your secret PIN.', open: 'Open', download: 'Download',
+    enterPin: 'Enter your secret PIN.', open: 'Open', download: 'Download', externalOpen: 'Open in PDF reader',
     wrong: 'Incorrect PIN.', mismatch: 'Use 8 to 10 digits and enter the same PIN twice.',
     saved: 'PIN created. You can now open the vault with your new PIN followed by =.',
     badFile: 'Could not save this file:', delete: 'Delete',
@@ -805,41 +805,38 @@ function formatSize(bytes) {
 async function openItem(record, meta) {
   try {
     const plain = await decryptBytes(record.iv, record.data);
-    const blob = new Blob([plain], { type: meta.type });
+    const isPdf = meta.type === 'application/pdf' || /\\.pdf$/i.test(meta.name || '');
+    const fileType = isPdf ? 'application/pdf' : (meta.type || 'application/octet-stream');
+    const blob = new Blob([plain], { type: fileType });
 
     if (previewUrl) URL.revokeObjectURL(previewUrl);
 
     previewUrl = URL.createObjectURL(blob);
-    currentPreview = { meta, blob };
+    currentPreview = { meta: {...meta, type:fileType}, blob };
 
     $('previewName').textContent = meta.name;
     $('previewBody').innerHTML = '';
+    $('openExternalPdf').classList.toggle('hidden', !isPdf);
 
-    if (
-      meta.type.startsWith('image/') &&
-      !/heic|heif/i.test(meta.type + meta.name)
-    ) {
+    if (meta.type.startsWith('image/') && !/heic|heif/i.test(meta.type + meta.name)) {
       const img = document.createElement('img');
       img.src = previewUrl;
       $('previewBody').append(img);
-
     } else if (meta.type.startsWith('video/')) {
       const video = document.createElement('video');
       video.src = previewUrl;
       video.controls = true;
       $('previewBody').append(video);
-
-    } else if (meta.type === 'application/pdf') {
+    } else if (isPdf) {
       const frame = document.createElement('iframe');
+      frame.title = meta.name || 'PDF';
       frame.src = previewUrl;
       $('previewBody').append(frame);
-
     } else {
       $('previewBody').textContent = t('previewUnavailable');
     }
 
     $('previewDialog').showModal();
-
   } catch (error) {
     alert('Unable to decrypt this file.');
   }
